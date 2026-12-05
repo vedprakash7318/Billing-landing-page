@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
+  Home as HomeIcon,
   Store,
   User,
   Mail,
@@ -215,15 +215,18 @@ export default function BuyPage() {
       {/* Header */}
       <header className="bg-white border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900">
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>Back to Home</span>
+          <Link
+            to="/"
+            className="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <HomeIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>Home</span>
           </Link>
 
-          <div className="flex items-center gap-2 font-black text-base">
+          <Link to="/" className="flex items-center gap-1.5 font-black text-base">
             <span className="text-slate-900">Billing</span>
             <span className="text-[#f97316]">App</span>
-          </div>
+          </Link>
 
           <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full hidden sm:inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />

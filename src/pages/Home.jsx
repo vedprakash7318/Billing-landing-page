@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Printer,
   QrCode,
@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Check,
   ArrowRight,
+  ArrowUp,
+  Home as HomeIcon,
   Sparkles,
   Download,
   Code2,
@@ -125,10 +127,36 @@ function formatDuration(plan) {
 }
 
 export default function Home() {
+  const location = useLocation();
   const [plans, setPlans] = useState([]);
   const [links, setLinks] = useState({ appDownloadUrl: '', adminWebUrl: '' });
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [openFaq, setOpenFaq] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const scrollToSection = (sectionId) => {
+    if (!sectionId || sectionId === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace('#', '');
+      setTimeout(() => scrollToSection(targetId), 120);
+    }
+  }, [location.hash]);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 320);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +183,11 @@ export default function Home() {
       {/* ==================== NAVBAR ==================== */}
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => scrollToSection('top')}
+            className="flex items-center gap-2.5 shrink-0 text-left"
+          >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#071b49] to-[#1245a3] text-white flex items-center justify-center shadow-md">
               <Printer className="w-5 h-5 text-[#fb923c]" />
             </div>
@@ -165,24 +197,48 @@ export default function Home() {
               </span>
               <p className="text-[10px] font-bold text-slate-500 -mt-1">by DigiCoders</p>
             </div>
-          </Link>
+          </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-xs font-bold text-slate-600">
-            <a href="#features" className="hover:text-blue-600 transition-colors">
+          <nav className="hidden md:flex items-center gap-2 text-xs font-bold text-slate-600">
+            <button
+              type="button"
+              onClick={() => scrollToSection('top')}
+              className="h-9 px-3 rounded-xl inline-flex items-center gap-1.5 text-slate-800 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
+              <HomeIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Home</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('features')}
+              className="h-9 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
               Features
-            </a>
-            <a href="#pricing" className="hover:text-blue-600 transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('pricing')}
+              className="h-9 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
               Pricing
-            </a>
-            <a href="#how-it-works" className="hover:text-blue-600 transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('how-it-works')}
+              className="h-9 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
               How It Works
-            </a>
-            <a href="#faq" className="hover:text-blue-600 transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('faq')}
+              className="h-9 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition-colors"
+            >
               FAQ
-            </a>
+            </button>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {links.adminWebUrl && (
               <a
                 href={links.adminWebUrl}
@@ -202,6 +258,46 @@ export default function Home() {
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
+        </div>
+
+        {/* Mobile Quick Scroll Bar */}
+        <div className="md:hidden border-t border-slate-100 px-3 py-2 flex items-center gap-1.5 overflow-x-auto text-[11px] font-bold text-slate-600">
+          <button
+            type="button"
+            onClick={() => scrollToSection('top')}
+            className="h-8 px-3 rounded-lg bg-slate-100 text-slate-900 inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+          >
+            <HomeIcon className="w-3 h-3 shrink-0" />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('features')}
+            className="h-8 px-3 rounded-lg hover:bg-slate-100 shrink-0 whitespace-nowrap"
+          >
+            Features
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('pricing')}
+            className="h-8 px-3 rounded-lg hover:bg-slate-100 shrink-0 whitespace-nowrap"
+          >
+            Pricing
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('how-it-works')}
+            className="h-8 px-3 rounded-lg hover:bg-slate-100 shrink-0 whitespace-nowrap"
+          >
+            How It Works
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('faq')}
+            className="h-8 px-3 rounded-lg hover:bg-slate-100 shrink-0 whitespace-nowrap"
+          >
+            FAQ
+          </button>
         </div>
       </header>
 
@@ -234,12 +330,13 @@ export default function Home() {
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
 
-              <a
-                href="#pricing"
+              <button
+                type="button"
+                onClick={() => scrollToSection('pricing')}
                 className="h-12 px-6 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap backdrop-blur-xs"
               >
                 <span>View Pricing</span>
-              </a>
+              </button>
 
               {links.appDownloadUrl && (
                 <a
@@ -334,7 +431,7 @@ export default function Home() {
       </section>
 
       {/* ==================== FEATURES GRID ==================== */}
-      <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+      <section id="features" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <span className="text-xs font-extrabold uppercase tracking-widest text-blue-600">
             Everything Your Shop Needs
@@ -391,7 +488,7 @@ export default function Home() {
       </section>
 
       {/* ==================== LIVE PRICING PLANS ==================== */}
-      <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+      <section id="pricing" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <span className="text-xs font-extrabold uppercase tracking-widest text-orange-600">
             Transparent SaaS Pricing
@@ -507,7 +604,7 @@ export default function Home() {
       </section>
 
       {/* ==================== HOW ACTIVATION WORKS ==================== */}
-      <section id="how-it-works" className="bg-slate-900 text-white py-16">
+      <section id="how-it-works" className="scroll-mt-24 bg-slate-900 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <span className="text-xs font-extrabold uppercase tracking-widest text-[#fb923c]">
@@ -549,7 +646,7 @@ export default function Home() {
       </section>
 
       {/* ==================== FAQ ==================== */}
-      <section id="faq" className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-6">
+      <section id="faq" className="scroll-mt-24 max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Frequently Asked Questions</h2>
         </div>
@@ -597,6 +694,19 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      {/* Floating Scroll to Top / Home Button */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => scrollToSection('top')}
+          aria-label="Scroll to top"
+          className="fixed bottom-5 right-5 z-40 h-11 px-4 rounded-full bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold shadow-xl inline-flex items-center gap-1.5 transition-all"
+        >
+          <ArrowUp className="w-4 h-4 shrink-0" />
+          <span>Home</span>
+        </button>
+      )}
     </div>
   );
 }
