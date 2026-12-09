@@ -10,6 +10,9 @@ const baseURL =
       ? HOSTED_BACKEND_URL
       : envUrl || '/api';
 
-const api = axios.create({ baseURL });
+const api = axios.create({
+  baseURL,
+  timeout: 25000,
+});
 
 export default api;
