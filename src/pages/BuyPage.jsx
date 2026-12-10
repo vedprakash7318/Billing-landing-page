@@ -28,6 +28,8 @@ function formatDuration(plan) {
   if (!plan) return '';
   const v = Number(plan.durationValue) || 1;
   switch (plan.durationType) {
+    case 'MINUTES':
+      return `${v} Min${v > 1 ? 's' : ''}`;
     case 'DAILY':
       return `${v} Day${v > 1 ? 's' : ''}`;
     case 'WEEKLY':
