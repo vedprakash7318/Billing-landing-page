@@ -21,26 +21,31 @@ import {
   Store,
   Zap,
   ExternalLink,
+  PhoneCall,
+  X,
+  CheckCircle2,
+  User,
+  Phone,
 } from 'lucide-react';
 import api from '../services/api';
 
 const FEATURES = [
   {
     icon: Zap,
-    title: '5-Second POS & Barcode Billing',
+    title: '3-Click POS & Barcode Billing',
     desc: 'Built-in mobile camera barcode scanner, instant item search, flat discount, and Cash / UPI / Card / Credit split checkout.',
     tone: 'bg-blue-50 text-blue-600 border-blue-100',
   },
   {
     icon: Printer,
-    title: '58mm & 80mm Bluetooth Thermal Print',
-    desc: 'Connect your Bluetooth thermal printer directly from Android or Desktop browser with clean 80mm receipt formatting.',
+    title: 'Bluetooth Thermal Printer Connectivity',
+    desc: 'Connect your Bluetooth thermal printer seamlessly from Android or Desktop for crisp, well-aligned instant receipt printing.',
     tone: 'bg-orange-50 text-orange-600 border-orange-100',
   },
   {
     icon: MessageCircle,
     title: 'WhatsApp & SMS Digital Bill Links',
-    desc: 'Every bill generates a secure unique public URL (shop/slug). Share PDF & printable bills via WhatsApp or SMS in one tap.',
+    desc: 'Every bill gets a unique, secure digital link. Share instant PDF and printable receipts directly with customers via WhatsApp or SMS in one tap.',
     tone: 'bg-emerald-50 text-emerald-600 border-emerald-100',
   },
   {
@@ -63,8 +68,8 @@ const FEATURES = [
   },
   {
     icon: ShieldCheck,
-    title: 'Custom Receipt Branding',
-    desc: 'Personalize Store Header, Tagline, GSTIN, Address, Phone, UPI ID, Footer Thank-You note, and Terms with 80mm preview.',
+    title: 'Custom Receipt & Signature Branding',
+    desc: 'Personalize your Business Header, Tagline, GSTIN, Digital Signature, UPI ID, Footer Thank-You note, and Terms with a live receipt preview.',
     tone: 'bg-teal-50 text-teal-600 border-teal-100',
   },
   {
@@ -93,7 +98,7 @@ const FAQS = [
   },
   {
     q: 'Kya isme Bluetooth Thermal Printer connect ho jata hai?',
-    a: 'Bilkul. App 58mm aur 80mm thermal printers ke liye clean receipt isolation layout ke saath aata hai, jisse bill ka design bina bigde crisp slip nikalti hai.',
+    a: 'Bilkul. App smooth Bluetooth Thermal Printer connectivity aur clean receipt layout ke saath aata hai, jisse bill ka design bina bigde crisp slip print hoti hai.',
   },
   {
     q: 'Kya barcode scanner ke liye alag machine leni hogi?',
@@ -132,9 +137,56 @@ export default function Home() {
   const location = useLocation();
   const [plans, setPlans] = useState([]);
   const [links, setLinks] = useState({ appDownloadUrl: '', adminWebUrl: '' });
+  const [contact, setContact] = useState({ whatsappNumber: '', callNumber: '', email: '' });
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [openFaq, setOpenFaq] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
+
+  // Book Demo Modal State
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoForm, setDemoForm] = useState({ name: '', phone: '' });
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
+  const [demoSuccess, setDemoSuccess] = useState(false);
+  const [demoError, setDemoError] = useState('');
+
+  const waDigits = (() => {
+    const d = String(contact?.whatsappNumber || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length === 10 ? `91${d}` : d;
+  })();
+  const whatsappText = encodeURIComponent('Hello, mujhe Billing App ke baare me jaankari aur demo chahiye.');
+  const whatsappUrl = waDigits
+    ? `https://wa.me/${waDigits}?text=${whatsappText}`
+    : `https://wa.me/?text=${whatsappText}`;
+
+  const handleBookDemoSubmit = async (e) => {
+    e.preventDefault();
+    setDemoError('');
+    if (!demoForm.name.trim()) {
+      setDemoError('Kripya apna naam enter karein');
+      return;
+    }
+    if (demoForm.phone.replace(/\D/g, '').length < 10) {
+      setDemoError('Kripya valid 10-digit mobile / WhatsApp number enter karein');
+      return;
+    }
+
+    setDemoSubmitting(true);
+    try {
+      const res = await api.post('/public/book-demo', {
+        name: demoForm.name.trim(),
+        phone: demoForm.phone.trim(),
+      });
+      if (res.data?.success) {
+        setDemoSuccess(true);
+        setDemoForm({ name: '', phone: '' });
+      }
+    } catch (err) {
+      setDemoError(err.response?.data?.error || err.message || 'Demo request submit nahi ho payi');
+    } finally {
+      setDemoSubmitting(false);
+    }
+  };
 
   const scrollToSection = (sectionId) => {
     if (!sectionId || sectionId === 'top') {
@@ -169,9 +221,10 @@ export default function Home() {
         if (res.data?.success) {
           setPlans(res.data.data || []);
           if (res.data.links) setLinks(res.data.links);
+          if (res.data.contact) setContact(res.data.contact);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoadingPlans(false);
       });
@@ -316,29 +369,45 @@ export default function Home() {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.12]">
-              Apni Dukaan ki <span className="text-[#fb923c]">Smart Billing</span>, Thermal Print &amp; Staff Control — Ek Hi App Me.
+              Apne Business ki <span className="text-[#fb923c]">Smart Billing</span>, Digital Receipts &amp; Staff Control — Ek Hi App Me.
             </h1>
 
             <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-2xl">
-              5 seconds me bill banayein, Bluetooth 80mm/58mm thermal printer se slip nikalein, camera se barcode scan karein, aur WhatsApp/SMS se instant digital receipt link bhejein. Payment ke turant baad aapka Store Admin account &amp; App link email par active!
+              Sirf 3 clicks me bill banayein aur apne business ko online le jaayein — camera se barcode scan karein, WhatsApp/SMS se instant digital receipt link bhejein aur live sales track karein.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/buy"
-                className="h-12 px-6 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:from-[#ea580c] hover:to-[#f97316] text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 whitespace-nowrap"
-              >
-                <span>Buy Plan &amp; Activate Store</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </Link>
-
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
-                className="h-12 px-6 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap backdrop-blur-xs"
+                className="h-12 px-6 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:from-[#ea580c] hover:to-[#f97316] text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 whitespace-nowrap cursor-pointer"
               >
-                <span>View Pricing</span>
+                <span>Buy Plan &amp; View Pricing</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDemoSuccess(false);
+                  setDemoError('');
+                  setDemoOpen(true);
+                }}
+                className="h-12 px-6 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap backdrop-blur-xs cursor-pointer"
+              >
+                <PhoneCall className="w-4 h-4 shrink-0 text-[#fb923c]" />
+                <span>Book Demo</span>
+              </button>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="h-12 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>WhatsApp</span>
+              </a>
 
               {links.appDownloadUrl && (
                 <a
@@ -355,8 +424,8 @@ export default function Home() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10 text-xs">
               <div className="space-y-0.5">
-                <p className="font-black text-white">58mm / 80mm</p>
-                <p className="text-blue-200/80 text-[11px]">Bluetooth Thermal Ready</p>
+                <p className="font-black text-white">3-Click Billing</p>
+                <p className="text-blue-200/80 text-[11px]">Fast Online Business Bills</p>
               </div>
               <div className="space-y-0.5">
                 <p className="font-black text-white">Camera Scan</p>
@@ -383,7 +452,7 @@ export default function Home() {
                   </div>
                   <div>
                     <p className="text-xs font-black text-white">Apex Mart POS</p>
-                    <p className="text-[10px] text-blue-200">Bluetooth 80mm Thermal Connected</p>
+                    <p className="text-[10px] text-blue-200">Online Digital POS • Live</p>
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
@@ -415,8 +484,8 @@ export default function Home() {
 
               <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
                 <div className="bg-white/10 rounded-xl p-2.5 text-center border border-white/10">
-                  <Printer className="w-4 h-4 mx-auto mb-1 text-[#fb923c]" />
-                  <span>Thermal Print</span>
+                  <Zap className="w-4 h-4 mx-auto mb-1 text-[#fb923c]" />
+                  <span>3-Click Bill</span>
                 </div>
                 <div className="bg-white/10 rounded-xl p-2.5 text-center border border-white/10">
                   <MessageCircle className="w-4 h-4 mx-auto mb-1 text-emerald-300" />
@@ -436,7 +505,7 @@ export default function Home() {
       <section id="features" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <span className="text-xs font-extrabold uppercase tracking-widest text-blue-600">
-            Everything Your Shop Needs
+            Everything Your Business Needs
           </span>
           <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
             Powerful Features Built for Fast Counter Billing
@@ -470,7 +539,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center space-y-7">
           <div className="space-y-2">
             <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              Har Tarah ki Retail Dukaan ke Liye Best Fit
+              Har Tarah ke Retail Business ke Liye Best Fit
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
               Mobile App aur Web Console dono par smoothly chalta hai
@@ -533,11 +602,10 @@ export default function Home() {
               return (
                 <div
                   key={pid}
-                  className={`rounded-3xl p-7 flex flex-col justify-between transition-all ${
-                    plan.isPopular
+                  className={`rounded-3xl p-7 flex flex-col justify-between transition-all ${plan.isPopular
                       ? 'bg-gradient-to-b from-[#071b49] to-[#0f3482] text-white shadow-2xl shadow-blue-900/25 border-2 border-[#fb923c]'
                       : 'bg-white text-slate-900 border border-slate-200 shadow-sm'
-                  }`}
+                    }`}
                 >
                   <div className="space-y-5">
                     <div className="flex items-start justify-between gap-3">
@@ -589,11 +657,10 @@ export default function Home() {
 
                   <Link
                     to={`/buy?plan=${pid}`}
-                    className={`mt-7 w-full h-12 px-5 rounded-2xl text-xs font-black inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all ${
-                      plan.isPopular
+                    className={`mt-7 w-full h-12 px-5 rounded-2xl text-xs font-black inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all ${plan.isPopular
                         ? 'bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:from-[#ea580c] hover:to-[#f97316] text-white shadow-lg shadow-orange-500/30'
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
-                    }`}
+                      }`}
                   >
                     <span>{isFree ? 'Activate Free Trial' : 'Buy & Activate Now'}</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
@@ -612,7 +679,7 @@ export default function Home() {
             <span className="text-xs font-extrabold uppercase tracking-widest text-[#fb923c]">
               100% Automated Onboarding
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black">3 Steps Me Apni Dukaan Live Karein</h2>
+            <h2 className="text-2xl sm:text-3xl font-black">3 Steps Me Apna Business Live Karein</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -666,9 +733,8 @@ export default function Home() {
               >
                 <span>{item.q}</span>
                 <ChevronDown
-                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                    openFaq === idx ? 'rotate-180' : ''
-                  }`}
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openFaq === idx ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
               {openFaq === idx && (
@@ -697,6 +763,20 @@ export default function Home() {
         </div>
       </footer>
 
+      {/* Floating WhatsApp Direct Redirect Button */}
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat on WhatsApp"
+        className={`fixed right-5 z-40 h-12 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xl shadow-emerald-600/30 inline-flex items-center gap-2 transition-all ${
+          showScrollTop ? 'bottom-20' : 'bottom-5'
+        }`}
+      >
+        <MessageCircle className="w-4 h-4 shrink-0" />
+        <span>WhatsApp Us</span>
+      </a>
+
       {/* Floating Scroll to Top / Home Button */}
       {showScrollTop && (
         <button
@@ -708,6 +788,111 @@ export default function Home() {
           <ArrowUp className="w-4 h-4 shrink-0" />
           <span>Home</span>
         </button>
+      )}
+
+      {/* Book Demo Modal */}
+      {demoOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                  <PhoneCall className="w-5 h-5 text-[#f97316]" />
+                  <span>Book a Live Demo</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Apna naam aur mobile number dalein — hamari team aapko free live walkthrough degi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDemoOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {demoSuccess ? (
+              <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                <h4 className="text-sm font-black text-emerald-950">Demo Request Submitted!</h4>
+                <p className="text-xs text-emerald-800 leading-relaxed">
+                  Thank you! Aapka naam aur number save ho gaya hai. Hamari team jald hi aapse call / WhatsApp par connect karegi.
+                </p>
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  {whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Chat on WhatsApp</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDemoOpen(false)}
+                    className="h-9 px-4 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleBookDemoSubmit} className="space-y-3.5">
+                {demoError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    {demoError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={demoForm.name}
+                      onChange={(e) => setDemoForm({ ...demoForm, name: e.target.value })}
+                      placeholder="e.g. Rajesh Kumar"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Mobile / WhatsApp Number *
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      required
+                      maxLength={13}
+                      value={demoForm.phone}
+                      onChange={(e) => setDemoForm({ ...demoForm, phone: e.target.value })}
+                      placeholder="e.g. 9876543210"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={demoSubmitting}
+                  className="w-full h-11 rounded-2xl bg-gradient-to-r from-[#0284c7] to-[#1d6ff2] hover:from-[#0369a1] hover:to-[#1d4ed8] text-white text-xs font-black shadow-lg shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
+                >
+                  {demoSubmitting ? 'Submitting...' : 'Confirm Demo Request'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
