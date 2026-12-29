@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams, useParams } from 'react-router-dom';
 import {
   Home as HomeIcon,
@@ -70,6 +70,7 @@ export default function BuyPage() {
   const [error, setError] = useState('');
   const [activatedData, setActivatedData] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
+  const lastFailureRef = useRef('');
 
   useEffect(() => {
     let active = true;
@@ -162,6 +163,8 @@ export default function BuyPage() {
       }
 
       const { orderId, amount, currency, keyId } = orderRes.data;
+      let handlerInvoked = false;
+      lastFailureRef.current = '';
       const options = {
         key: keyId,
         amount,
@@ -176,14 +179,20 @@ export default function BuyPage() {
         },
         theme: { color: '#0c2d73' },
         handler: async (response) => {
+          handlerInvoked = true;
+          lastFailureRef.current = '';
           try {
             setSubmitting(true);
-            const verifyRes = await api.post('/public/purchase/verify-and-activate', {
-              ...cleanPayload,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
+            const verifyRes = await api.post(
+              '/public/purchase/verify-and-activate',
+              {
+                ...cleanPayload,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+              { timeout: 60000 }
+            );
             if (verifyRes.data?.success) {
               setActivatedData(verifyRes.data.data);
             } else {
@@ -196,14 +205,20 @@ export default function BuyPage() {
           }
         },
         modal: {
-          ondismiss: () => setSubmitting(false),
+          ondismiss: () => {
+            if (handlerInvoked) return;
+            if (lastFailureRef.current) {
+              setError(lastFailureRef.current);
+              lastFailureRef.current = '';
+            }
+            setSubmitting(false);
+          },
         },
       };
 
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', (resp) => {
-        setError(resp?.error?.description || 'Payment failed. Please try again.');
-        setSubmitting(false);
+        lastFailureRef.current = resp?.error?.description || 'Payment failed. Please try again.';
       });
       rzp.open();
     } catch (err) {
