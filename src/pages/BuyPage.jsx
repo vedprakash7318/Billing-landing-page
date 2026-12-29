@@ -609,6 +609,11 @@ export default function BuyPage() {
                         {isFreePlan ? '₹0' : `₹${Number(selectedPlan.price).toLocaleString('en-IN')}`}
                       </span>
                     </div>
+                    {!isFreePlan && Number(selectedPlan.price) > 15000 && (
+                      <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 leading-relaxed">
+                        <strong>RBI UPI AutoPay Limit Note:</strong> ₹15,000 se upar ke plans par auto-renewal debit ke waqt UPI app me PIN approve karna pad sakta hai (₹15,000 tak bina PIN auto-debit hota hai).
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
