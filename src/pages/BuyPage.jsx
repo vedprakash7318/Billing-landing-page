@@ -18,6 +18,7 @@ import {
   Check,
   AlertCircle,
   CreditCard,
+  RefreshCw,
   Code2,
   MapPin,
   FileText,
@@ -65,6 +66,7 @@ export default function BuyPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [city, setCity] = useState('');
   const [gstin, setGstin] = useState('');
+  const [enableAutoPay, setEnableAutoPay] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -131,6 +133,7 @@ export default function BuyPage() {
       return;
     }
 
+    const wantsAutoPay = Boolean(!isFreePlan && selectedPlan?.durationType !== 'LIFETIME' && enableAutoPay);
     const cleanPayload = {
       businessName: businessName.trim(),
       ownerName: ownerName.trim(),
@@ -140,6 +143,7 @@ export default function BuyPage() {
       city: city.trim(),
       gstin: gstin.trim(),
       planId: selectedPlanId,
+      enableAutoPay: wantsAutoPay,
     };
 
     setSubmitting(true);
@@ -162,7 +166,8 @@ export default function BuyPage() {
         throw new Error('Razorpay payment gateway failed to load. Please refresh and try again.');
       }
 
-      const { orderId, amount, currency, keyId } = orderRes.data;
+      const { mode, orderId, subscriptionId, amount, currency, keyId } = orderRes.data;
+      const isSubMode = mode === 'SUBSCRIPTION' && Boolean(subscriptionId);
       let handlerInvoked = false;
       lastFailureRef.current = '';
       const options = {
@@ -170,8 +175,10 @@ export default function BuyPage() {
         amount,
         currency: currency || 'INR',
         name: 'Billing App • DigiCoders',
-        description: `${selectedPlan?.name || 'Store Plan'} (${cleanPayload.businessName})`,
-        order_id: orderId,
+        description: isSubMode
+          ? `${selectedPlan?.name || 'Store Plan'} + UPI AutoPay (${cleanPayload.businessName})`
+          : `${selectedPlan?.name || 'Store Plan'} (${cleanPayload.businessName})`,
+        ...(isSubMode ? { subscription_id: subscriptionId } : { order_id: orderId }),
         prefill: {
           name: cleanPayload.ownerName,
           email: cleanPayload.email,
@@ -187,12 +194,17 @@ export default function BuyPage() {
               '/public/purchase/verify-and-activate',
               {
                 ...cleanPayload,
-                razorpay_order_id: response.razorpay_order_id,
+                razorpay_order_id: response.razorpay_order_id || orderId || '',
+                razorpay_subscription_id: response.razorpay_subscription_id || subscriptionId || '',
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
               },
               { timeout: 60000 }
             );
+            if (verifyRes.data?.pending || verifyRes.data?.status === 'PENDING') {
+              setError(verifyRes.data.message || 'Payment bank se confirm ho raha hai. Kuch seconds me aapka account activate ho jayega.');
+              return;
+            }
             if (verifyRes.data?.success) {
               setActivatedData(verifyRes.data.data);
             } else {
@@ -277,6 +289,12 @@ export default function BuyPage() {
                   : ''}
                 .
               </p>
+              {activatedData.autoPayEnabled && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>UPI AutoPay Active • Automatic Renewal Before Expiry</span>
+                </div>
+              )}
             </div>
 
             {/* Email Status Banner */}
@@ -532,6 +550,51 @@ export default function BuyPage() {
                 </div>
               </div>
 
+              {!isFreePlan && selectedPlan && selectedPlan.durationType !== 'LIFETIME' && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <RefreshCw className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-black text-slate-900">
+                          Purchase karte hi UPI AutoPay ON karein
+                        </p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          {enableAutoPay
+                            ? 'Ek hi payment me aapka store activate hoga aur AutoPay ON ho jayega — plan expire hone se pehle automatically renew hoga.'
+                            : 'One-Time Payment: Sirf abhi ka plan activate hoga (auto-renewal OFF rahega).'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-emerald-200/90 shrink-0 self-start sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => setEnableAutoPay(true)}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-black transition-all ${
+                          enableAutoPay ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        AutoPay ON
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEnableAutoPay(false)}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-black transition-all ${
+                          !enableAutoPay ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        One-Time
+                      </button>
+                    </div>
+                  </div>
+                  {enableAutoPay && Number(selectedPlan.price) > 15000 && (
+                    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 leading-relaxed">
+                      <strong>RBI Note:</strong> ₹15,000 se upar AutoPay debit ke waqt UPI app me PIN confirm karna pad sakta hai.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={submitting || loadingPlans || !selectedPlan}
@@ -545,7 +608,9 @@ export default function BuyPage() {
                       ? 'No Active Plan Available'
                       : isFreePlan
                         ? `Activate ${selectedPlan.name} (Free)`
-                        : `Pay ₹${Number(selectedPlan.price).toLocaleString('en-IN')} & Activate Store`}
+                        : enableAutoPay && selectedPlan.durationType !== 'LIFETIME'
+                          ? `Pay ₹${Number(selectedPlan.price).toLocaleString('en-IN')} & Enable AutoPay`
+                          : `Pay ₹${Number(selectedPlan.price).toLocaleString('en-IN')} & Activate Store`}
                 </span>
               </button>
             </form>
