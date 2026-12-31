@@ -166,7 +166,7 @@ export default function BuyPage() {
       let handlerInvoked = false;
       lastFailureRef.current = '';
       const options = {
-        key: keyId,
+        key: keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount,
         currency: currency || 'INR',
         name: 'Billing App • DigiCoders',
@@ -205,7 +205,9 @@ export default function BuyPage() {
           }
         },
         modal: {
-          ondismiss: () => {
+          ondismiss: async () => {
+            if (handlerInvoked) return;
+            await new Promise((r) => setTimeout(r, 1500));
             if (handlerInvoked) return;
             if (lastFailureRef.current) {
               setError(lastFailureRef.current);
@@ -611,7 +613,7 @@ export default function BuyPage() {
                     </div>
                     {!isFreePlan && Number(selectedPlan.price) > 15000 && (
                       <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 leading-relaxed">
-                        <strong>RBI UPI AutoPay Limit Note:</strong> ₹15,000 se upar ke plans par auto-renewal debit ke waqt UPI app me PIN approve karna pad sakta hai (₹15,000 tak bina PIN auto-debit hota hai).
+                        <strong>Note:</strong> UPI apps have transaction limits per payment; for orders above ₹15,000, NetBanking / Card / UPI PIN confirmation may be required.
                       </p>
                     )}
                   </div>
